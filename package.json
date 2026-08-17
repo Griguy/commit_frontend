@@ -1,0 +1,17 @@
+{
+  "name": "cm-frontend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Lab-Commit frontend: displays Hello Lab-Commit <version> and polls the backend API every 5 seconds for a live DB value.",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "prom-client": "^15.1.3"
+  }
+}
