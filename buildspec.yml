@@ -1,0 +1,52 @@
+version: 0.2
+
+# Builds the frontend image, pushes it to ECR under an immutable short-SHA tag,
+# then bumps that tag in cm_gitops so Argo CD picks up the new version.
+
+phases:
+  install:
+    commands:
+      # mikefarah/yq (the Go binary with the `yq eval` / v4 syntax) rather than the
+      # pip "yq" package -- that one is a different tool (a jq wrapper) despite the
+      # shared name, and pulling a pinned binary here avoids depending on whatever
+      # happens to be preinstalled in the CodeBuild image.
+      - curl -sSL -o /usr/local/bin/yq https://github.com/mikefarah/yq/releases/download/v4.44.3/yq_linux_amd64
+      - chmod +x /usr/local/bin/yq
+      - yq --version
+
+  pre_build:
+    commands:
+      - echo "Logging in to ECR..."
+      - aws ecr get-login-password --region $AWS_DEFAULT_REGION | docker login --username AWS --password-stdin $ECR_REPO_URL
+      - IMAGE_TAG=$(git rev-parse --short HEAD)
+      - echo "Building tag $IMAGE_TAG"
+
+  build:
+    commands:
+      - docker build -t $ECR_REPO_URL:$IMAGE_TAG .
+
+  post_build:
+    commands:
+      - echo "Pushing $ECR_REPO_URL:$IMAGE_TAG"
+      - docker push $ECR_REPO_URL:$IMAGE_TAG
+
+      # Deploy key as delivered is expected to be SSH private key material. If it's
+      # ever swapped for a PAT instead, this block and the clone URL below need to
+      # switch to HTTPS with the token embedded
+      # (https://<token>@github.com/Griguy/commit_gitops.git) rather than SSH.
+      - mkdir -p ~/.ssh
+      - echo "$GITOPS_DEPLOY_KEY" > ~/.ssh/id_ed25519
+      - chmod 600 ~/.ssh/id_ed25519
+      - ssh-keyscan github.com >> ~/.ssh/known_hosts
+
+      - git clone git@github.com:Griguy/commit_gitops.git gitops
+      - cd gitops
+      - git config user.email "codebuild@commit-lab.internal"
+      - git config user.name "CodeBuild"
+      - yq -i ".image.tag = \"$IMAGE_TAG\"" envs/dev/frontend/values.yaml
+      - git commit -am "frontend -> $IMAGE_TAG [skip ci]"
+      - |
+        for i in 1 2 3 4 5; do
+          git push && break
+          git pull --rebase && sleep 2
+        done
