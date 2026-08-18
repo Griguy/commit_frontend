@@ -5,12 +5,23 @@
   "description": "Lab-Commit frontend: displays Hello Lab-Commit <version> and polls the backend API every 5 seconds for a live DB value.",
   "main": "src/server.js",
   "scripts": {
-    "start": "node src/server.js"
+    "start": "node --require ./src/otel.js src/server.js"
   },
   "engines": {
     "node": ">=22"
   },
   "dependencies": {
+    "@opentelemetry/api": "^1.9.1",
+    "@opentelemetry/api-logs": "^0.221.0",
+    "@opentelemetry/exporter-logs-otlp-http": "^0.221.0",
+    "@opentelemetry/exporter-metrics-otlp-http": "^0.221.0",
+    "@opentelemetry/instrumentation-express": "^0.69.0",
+    "@opentelemetry/instrumentation-http": "^0.221.0",
+    "@opentelemetry/resources": "^2.10.0",
+    "@opentelemetry/sdk-logs": "^0.221.0",
+    "@opentelemetry/sdk-metrics": "^2.10.0",
+    "@opentelemetry/sdk-node": "^0.221.0",
+    "@opentelemetry/semantic-conventions": "^1.43.0",
     "express": "^4.19.2",
     "prom-client": "^15.1.3"
   }
