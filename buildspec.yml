@@ -21,7 +21,9 @@ phases:
       # CodePipeline hands CodeBuild a zip artifact, not a git clone -- there's
       # no .git directory to `git rev-parse` here. CODEBUILD_RESOLVED_SOURCE_VERSION
       # is populated automatically from the CodeStarSourceConnection source instead.
-      - IMAGE_TAG=${CODEBUILD_RESOLVED_SOURCE_VERSION:0:7}
+      # `cut` instead of bash's ${VAR:0:7} substring syntax -- CodeBuild runs
+      # buildspec commands under `sh`, not bash, and that syntax isn't POSIX.
+      - IMAGE_TAG=$(echo "$CODEBUILD_RESOLVED_SOURCE_VERSION" | cut -c1-7)
       - echo "Building tag $IMAGE_TAG"
 
   build:
