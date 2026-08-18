@@ -18,7 +18,10 @@ phases:
     commands:
       - echo "Logging in to ECR..."
       - aws ecr get-login-password --region $AWS_DEFAULT_REGION | docker login --username AWS --password-stdin $ECR_REPO_URL
-      - IMAGE_TAG=$(git rev-parse --short HEAD)
+      # CodePipeline hands CodeBuild a zip artifact, not a git clone -- there's
+      # no .git directory to `git rev-parse` here. CODEBUILD_RESOLVED_SOURCE_VERSION
+      # is populated automatically from the CodeStarSourceConnection source instead.
+      - IMAGE_TAG=${CODEBUILD_RESOLVED_SOURCE_VERSION:0:7}
       - echo "Building tag $IMAGE_TAG"
 
   build:
